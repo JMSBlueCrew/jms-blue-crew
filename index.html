@@ -175,9 +175,7 @@ async function loadPendingApprovals(){
   if(!blueCrewClient||!blueCrewIsStaff){adminMessage('Staff access required.',true);return;}
   adminMessage('Loading pending check-ins…');
   // The check-ins SELECT policy must authorize staff to view these records.
-  const {data,error}=await blueCrewClient.from('blue_crew_checkins')
-    .select('id,user_id,game_id,checked_in_at,attendance_approved,theme_bonus_approved,points_awarded')
-    .eq('attendance_approved',false).order('checked_in_at',{ascending:true}).limit(100);
+  const {data,error}=await blueCrewClient.rpc('blue_crew_pending_attendance');
   if(error){adminMessage('Could not load check-ins: '+error.message,true);return;}
   if(!data?.length){adminMessage('No pending attendance check-ins.');return;}
   const {data:games, error:gamesError}=await blueCrewClient.from('blue_crew_games').select('id,opponent,game_date');
@@ -188,14 +186,17 @@ async function loadPendingApprovals(){
     const wrap=document.createElement('div');wrap.className='admin-row';
     const g=gameMap.get(item.game_id);
     const name=document.createElement('b');name.textContent=g?g.opponent+' · '+g.game_date:'Game '+item.game_id.slice(0,8);
-    const student=document.createElement('p');student.className='muted';student.textContent='Student account ID: '+item.user_id+' · Submitted: '+new Date(item.checked_in_at).toLocaleString();
+    const student=document.createElement('p');student.className='muted';student.textContent=(item.full_name ? item.full_name+' · Grade '+item.grade_level : 'Unverified account: '+item.user_id)+' · Submitted: '+new Date(item.checked_in_at).toLocaleString();
     const caution=document.createElement('p');caution.className='muted';caution.textContent='Confirm this student’s identity and actual attendance before approving.';
     const actions=document.createElement('div');actions.className='admin-actions';
     const attendance=document.createElement('button');attendance.className='secondary';attendance.textContent='Approve 10 points';
     const theme=document.createElement('button');theme.className='secondary';theme.textContent='Approve 15 points';
     attendance.onclick=()=>approveCheckin(item.id,false);
     theme.onclick=()=>approveCheckin(item.id,true);
-    actions.append(attendance,theme);wrap.append(name,student,caution,actions);holder.append(wrap);
+    const remove=document.createElement('button');remove.className='secondary';remove.textContent='Remove Pending Check-In';
+    remove.onclick=async()=>{if(!confirm('Remove this unapproved check-in? The student can submit again when check-in opens.'))return;remove.disabled=true;const {error}=await blueCrewClient.rpc('blue_crew_remove_pending_attendance',{p_checkin_id:item.id});if(error){adminMessage(error.message,true);remove.disabled=false;return;}await loadPendingApprovals();};
+    attendance.disabled=theme.disabled=!item.full_name;
+    actions.append(attendance,theme,remove);wrap.append(name,student,caution,actions);holder.append(wrap);
   }
 }
 async function approveCheckin(checkinId,withTheme){
