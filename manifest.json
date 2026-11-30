@@ -1,0 +1,17 @@
+{
+  "name": "JMS Blue Crew",
+  "short_name": "Blue Crew",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#003399",
+  "theme_color": "#003399",
+  "icons": [
+    {
+      "src": "./blue-crew-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
