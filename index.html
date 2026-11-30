@@ -305,7 +305,7 @@ async function loadLeaderboards(){
   holder.replaceChildren();grades.replaceChildren();
   if(error){holder.textContent='Leaderboard not available: '+error.message;grades.textContent='Rankings unavailable.';return;}
   const top=data?.top10||[];
-  if(!top.length)holder.textContent='No approved student rankings yet.';
+  if(!top.length)holder.textContent='Individual rankings are available to approved Blue Crew members and staff. Sign in to view rankings.';
   top.forEach((student,i)=>{
     const row=document.createElement('div');row.className='rank-row';
     const rank=document.createElement('strong');rank.textContent=i<3?['🥇','🥈','🥉'][i]:String(i+1);
